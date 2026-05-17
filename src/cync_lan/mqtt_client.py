@@ -281,24 +281,24 @@ class MQTTClient:
                                 percentage = int(norm_pl)
                                 if percentage == 0:
                                     tasks.append(node.set_brightness(0))
-                                elif percentage <= 25:
+                                elif percentage == 1:
                                     logger.debug(
-                                        f"{lp} Fan percentage received: {percentage}, translated to: 'low' preset"
+                                        f"{lp} Fan percentage received: {percentage}"
                                     )
                                     tasks.append(node.set_brightness(25))
-                                elif percentage <= 50:
+                                elif percentage == 2:
                                     logger.debug(
-                                        f"{lp} Fan percentage received: {percentage}, translated to: 'medium' preset"
+                                        f"{lp} Fan percentage received: {percentage}"
                                     )
                                     tasks.append(node.set_brightness(50))
-                                elif percentage <= 75:
+                                elif percentage == 3:
                                     logger.debug(
-                                        f"{lp} Fan percentage received: {percentage}, translated to: 'high' preset"
+                                        f"{lp} Fan percentage received: {percentage}"
                                     )
                                     tasks.append(node.set_brightness(75))
-                                elif percentage <= 100:
+                                elif percentage == 4:
                                     logger.debug(
-                                        f"{lp} Fan percentage received: {percentage}, translated to: 'max' preset"
+                                        f"{lp} Fan percentage received: {percentage}"
                                     )
                                     tasks.append(node.set_brightness(100))
                                 else:
@@ -306,6 +306,9 @@ class MQTTClient:
                                         f"{lp} Fan percentage received: {percentage} is out of range (0-100), skipping..."
                                     )
                             elif extra_data[0] == "preset":
+                                logger.warning(
+                                    f"{lp} Received unexpected preset mode: {preset_mode}"
+                                )
                                 preset_mode = norm_pl
                                 if preset_mode == "off":
                                     tasks.append(node.set_fan_speed(FanSpeed.OFF))
@@ -744,26 +747,14 @@ class MQTTClient:
 
         elif dev_type == "fan":
             registry_struct["platform"] = "fan"
-            # fan can be controlled via light control structs: brightness -> max=100, high=75, medium=50, low=25, off=0
             registry_struct["percentage_command_topic"] = (
                 "{0}/set/{1}/percentage".format(self.topic, entity_uuid)
             )
             registry_struct["percentage_state_topic"] = (
                 "{0}/status/{1}/percentage".format(self.topic, entity_uuid)
             )
-            registry_struct["preset_modes"] = [
-                "off",
-                "low",
-                "medium",
-                "high",
-                "max",
-            ]
-            registry_struct["preset_mode_command_topic"] = "{0}/set/{1}/preset".format(
-                self.topic, entity_uuid
-            )
-            registry_struct["preset_mode_state_topic"] = "{0}/status/{1}/preset".format(
-                self.topic, entity_uuid
-            )
+            registry_struct["speed_range_min"] = 1
+            registry_struct["speed_range_max"] = 4
 
         tpc = tpc_str_template.format(self.ha_topic, dev_type, entity_uuid)
         try:
