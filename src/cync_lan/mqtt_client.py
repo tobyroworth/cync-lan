@@ -525,6 +525,22 @@ class MQTTClient:
             node, json.dumps(mqtt_dev_state).encode(), sub_id
         )
 
+    async def update_percentage(
+        self, node: CyncNode, pc: int, sub_id: Optional[int] = None
+    ) -> bool:
+        """Update the device percentage and publish to MQTT for HASS devices to update."""
+        node.online = True
+        _id = sub_id if sub_id is not None else 0
+        endpoint = node.endpoints.get(_id)
+        endpoint.percentage = pc
+        state = "ON"
+        if pc == 0:
+            state = "OFF"
+        mqtt_dev_state = {"state": state, "percentage": pc}
+        return await self.pub_endpoint_state(
+            node, json.dumps(mqtt_dev_state).encode(), sub_id
+        )
+
     async def update_temperature(
         self, node: CyncNode, temp: int, sub_id: Optional[int] = None
     ) -> bool:
@@ -638,6 +654,11 @@ class MQTTClient:
 
         if node.is_plug or node.is_switch:
             mqtt_dev_state = power_status.encode()
+            if node.is_fan_controller:
+                # if endpoint.percentage is not None:
+                #     mqtt_dev_state["percentage"] = endpoint.percentage * 4 / 100
+                if endpoint.brightness is not None:
+                    mqtt_dev_state["percentage"] = endpoint.brightness * 4 / 100
 
         else:
             if endpoint.brightness is not None:
